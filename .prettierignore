@@ -1,0 +1,4 @@
+dist/
+.smoke/
+pnpm-lock.yaml
+tests/fixtures/

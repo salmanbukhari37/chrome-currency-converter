@@ -1,0 +1,52 @@
+[data-spkr]::after {
+  content: attr(data-spkr);
+  color: #5fe3a1;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 14px;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+[data-spkr-layout='stacked']::after {
+  display: block;
+}
+
+/* Steam's React prices are flex rows, where the estimate becomes a flex item. */
+[data-spkr-layout='stacked'] {
+  column-gap: 6px;
+}
+
+[data-spkr-layout='inline']::after {
+  display: inline;
+  margin-inline-start: 6px;
+}
+
+[data-spkr-state='stale']::after {
+  color: #f0c36a;
+}
+
+[data-spkr-state='unavailable']::after {
+  color: #9fb0bf;
+}
+
+[data-spkr-state='manual']::after {
+  color: #8ec9ff;
+}
+
+/* Hides Steam's price visually while leaving its text in the page. */
+[data-spkr-only] {
+  font-size: 0 !important;
+  column-gap: 0;
+}
+
+[data-spkr-only][data-spkr-layout='stacked'] {
+  line-height: 0 !important;
+}
+
+[data-spkr-only]::after {
+  margin-inline-start: 0;
+  font-size: 14px;
+  line-height: 18px;
+}
