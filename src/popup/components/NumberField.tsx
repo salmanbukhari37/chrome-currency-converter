@@ -7,20 +7,36 @@ interface NumberFieldProps {
   unit: string;
   value: number;
   max: number;
+  /** Puts the label above the field, to fit two fields side by side. */
+  stacked?: boolean;
   onChange: (value: number) => void;
 }
 
 /** Saves each valid entry. An empty field means 0; leaving it restores the saved value. */
-export function NumberField({ id, label, unit, value, max, onChange }: NumberFieldProps) {
+export function NumberField({
+  id,
+  label,
+  unit,
+  value,
+  max,
+  stacked = false,
+  onChange,
+}: NumberFieldProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const read = (text: string) => (text.trim() === '' ? 0 : parseNumber(text, max));
   const invalid = draft !== null && read(draft) === null;
 
   return (
     <div>
-      <label className="flex items-center justify-between gap-3 text-sm font-medium text-ink">
+      <label
+        className={
+          stacked
+            ? 'block text-xs text-muted'
+            : 'flex items-center justify-between gap-3 text-sm font-medium text-ink'
+        }
+      >
         {label}
-        <span className="flex w-36 shrink-0 items-center gap-2">
+        <span className={`flex items-center gap-2 ${stacked ? 'mt-1' : 'w-36 shrink-0'}`}>
           <input
             id={id}
             inputMode="decimal"

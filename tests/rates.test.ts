@@ -90,8 +90,9 @@ describe('stored values', () => {
       sourceCurrency: 'USD',
       decimalPlaces: 2,
       showOriginalPrice: false,
-      useManualRates: true,
+      rateMode: 'card',
       manualRates: { INR: 3.1 },
+      giftCards: { INR: { paidUsd: 6.18, value: 500 } },
       charges: { bankPercent: 3, taxPercent: 5, fixedFee: 50 },
       theme: 'light',
     };
@@ -115,15 +116,48 @@ describe('manual rates', () => {
 
   it('overrides only its own currency, and only while switched on', () => {
     const rates = makeRates();
-    const on = { useManualRates: true, manualRates: { INR: 3.5 } };
+    const on = { rateMode: 'manual', manualRates: { INR: 3.5 }, giftCards: {} } as const;
     expect(getEffectiveRate('INR', on, rates, NOW)).toEqual({ pkrPerUnit: 3.5, kind: 'manual' });
     expect(getEffectiveRate('USD', on, rates, NOW)).toEqual({ pkrPerUnit: 280, kind: 'fresh' });
-    expect(getEffectiveRate('INR', { ...on, useManualRates: false }, rates, NOW)?.pkrPerUnit).toBe(
+    expect(getEffectiveRate('INR', { ...on, rateMode: 'automatic' }, rates, NOW)?.pkrPerUnit).toBe(
       3,
     );
     expect(getEffectiveRate('INR', on, null, NOW)?.kind).toBe('manual');
     expect(getEffectiveRate('USD', on, null, NOW)).toBeNull();
     expect(getEffectiveRate('USD', on, rates, NOW + 48 * HOUR)?.kind).toBe('stale');
+  });
+});
+
+describe('gift card rates', () => {
+  const card = {
+    rateMode: 'card',
+    manualRates: { INR: 9 },
+    giftCards: { INR: { paidUsd: 6, value: 500 } },
+  } as const;
+
+  it('derives the rate from what was paid, and follows the dollar', () => {
+    const rate = getEffectiveRate('INR', card, makeRates(), NOW);
+    expect(rate?.kind).toBe('card');
+    expect(rate?.pkrPerUnit).toBeCloseTo((6 / 500) * 280);
+    const dearer = makeRates({ pkrPerUnit: { INR: 3, USD: 300 } });
+    expect(getEffectiveRate('INR', card, dearer, NOW)?.pkrPerUnit).toBeCloseTo(3.6);
+    expect(getEffectiveRate('INR', card, makeRates(), NOW + 48 * HOUR)?.kind).toBe('stale');
+  });
+
+  it('uses the automatic rate for other currencies and incomplete cards', () => {
+    expect(getEffectiveRate('USD', card, makeRates(), NOW)?.kind).toBe('fresh');
+    const incomplete = { ...card, giftCards: { INR: { paidUsd: 6, value: 0 } } };
+    expect(getEffectiveRate('INR', incomplete, makeRates(), NOW)?.kind).toBe('fresh');
+    expect(getEffectiveRate('INR', card, null, NOW)).toBeNull();
+  });
+
+  it('drops unusable stored cards and keeps the choice made in version 1.0.0', () => {
+    const giftCards = { INR: { paidUsd: -1, value: 5 }, USD: { paidUsd: 11, value: 10 }, EUR: 3 };
+    expect(parseSettings({ giftCards }).giftCards).toEqual({ USD: { paidUsd: 11, value: 10 } });
+    expect(parseSettings({ useManualRates: true }).rateMode).toBe('manual');
+    expect(parseSettings({ useManualRates: true, rateMode: 'automatic' }).rateMode).toBe(
+      'automatic',
+    );
   });
 });
 

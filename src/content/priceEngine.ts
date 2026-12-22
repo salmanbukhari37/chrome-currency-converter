@@ -1,11 +1,14 @@
 import { convertToPkr, formatPkr } from '../services/conversion';
-import { getEffectiveRate, type EffectiveRate } from '../services/effectiveRate';
+import { getEffectiveRate, type EffectiveRate, type RateSettings } from '../services/effectiveRate';
 import { calculateCost, hasCharges } from '../services/paymentCost';
 import type { RateSnapshot } from '../services/exchangeRates';
 import type { Settings } from '../storage/settings';
 import type { SiteAdapter } from './adapters/types';
 import { parsePrice, type CurrencyContext, type ParsedPrice } from './parsers/priceParser';
 import { clearEstimate, renderEstimate } from './renderers/priceRenderer';
+
+/** Milliseconds. */
+const CONTEXT_LIFETIME = 50;
 
 export interface EngineInput {
   adapter: SiteAdapter;
@@ -17,15 +20,30 @@ export interface EngineInput {
 
 /** Finds the price an element shows and draws (or removes) its estimate. */
 export function createPriceEngine({ adapter, document, settings, rates, now }: EngineInput) {
-  const context: CurrencyContext = {
-    pageCurrency: adapter.getPageCurrency(document),
-    userCurrency: settings.sourceCurrency === 'auto' ? null : settings.sourceCurrency,
-  };
+  const userCurrency = settings.sourceCurrency === 'auto' ? null : settings.sourceCurrency;
+  const rateSettings: RateSettings =
+    settings.rateMode === 'card' && !adapter.spendsWallet
+      ? { ...settings, rateMode: 'automatic' }
+      : settings;
+
+  // Single-page sites can switch currency without a reload, so this is read again
+  // for each batch of work, but not for each of its many prices.
+  let context: CurrencyContext | null = null;
+  let contextReadAt = 0;
+  function getContext(): CurrencyContext {
+    const time = performance.now();
+    if (!context || time - contextReadAt > CONTEXT_LIFETIME) {
+      context = { pageCurrency: adapter.getPageCurrency(document), userCurrency };
+      contextReadAt = time;
+    }
+    return context;
+  }
 
   function readPrice(element: Element | null): ParsedPrice | null {
     // A price element holds text only. This keeps wrappers and sentences out.
     if (!element || element.childElementCount > 0) return null;
-    return parsePrice(element.textContent, context);
+    const text = element.textContent;
+    return adapter.isPriceText(text) ? parsePrice(text, getContext()) : null;
   }
 
   function isOriginalPrice(element: Element, price: ParsedPrice): boolean {
@@ -75,8 +93,9 @@ export function createPriceEngine({ adapter, document, settings, rates, now }: E
     rate: EffectiveRate,
     wholePayment: boolean,
   ): string {
-    const lines = ['Estimate only, not an official Steam price.'];
-    if (!settings.showOriginalPrice) lines.push(`Steam price: ${element.textContent.trim()}`);
+    const lines = [`Estimate only, not an official ${adapter.name} price.`];
+    if (!settings.showOriginalPrice)
+      lines.push(`${adapter.name} price: ${element.textContent.trim()}`);
     lines.push(...describeCharges(price, rate, wholePayment));
     const previous = element.previousElementSibling;
     const original = readPrice(previous);
@@ -84,7 +103,13 @@ export function createPriceEngine({ adapter, document, settings, rates, now }: E
       const text = format(original, rate, wholePayment);
       if (text) lines.push(`Before discount: ≈ ${text}`);
     }
-    if (rate.kind === 'manual') {
+    const card = settings.giftCards[price.currency];
+    if (rate.kind === 'card' && card) {
+      lines.push(
+        `Your gift card: $${card.paidUsd} for ${card.value} ${price.currency}`,
+        `1 ${price.currency} = ${rate.pkrPerUnit.toFixed(4)} PKR`,
+      );
+    } else if (rate.kind === 'manual') {
       lines.push(`Your manual rate: 1 ${price.currency} = ${rate.pkrPerUnit} PKR`);
     } else if (rates) {
       const date = new Date(rates.providerUpdatedAt).toLocaleDateString('en-GB', {
@@ -105,7 +130,7 @@ export function createPriceEngine({ adapter, document, settings, rates, now }: E
       return;
     }
     const layout = adapter.getLayout(element);
-    const rate = getEffectiveRate(price.currency, settings, rates, now);
+    const rate = getEffectiveRate(price.currency, rateSettings, rates, now);
     const wholePayment = adapter.isWholePayment(element);
     const text = rate && format(price, rate, wholePayment);
     if (!text) {

@@ -2,7 +2,7 @@
 
 ## Scope
 
-Show PKR estimates beside Steam Store prices. INR is the main source currency; USD, GBP, EUR, AED and
+Show PKR estimates beside Steam Store and Eldorado.gg prices. INR is the main source currency; USD, GBP, EUR, AED and
 SAR are also supported. There is no backend, and the extension never touches payments or accounts.
 
 ## Architecture
@@ -68,6 +68,13 @@ address to `content_scripts` in `manifest.json`.
 13. **The popup is split into Rate, Charges and Display** to stay under Chrome's 600px limit.
 14. **The theme affects the popup only.** Steam has no light theme, so estimates keep one set of colours.
 
+15. **Gift cards store the price paid, not a rate.** The rate is derived from the current USD rate, so it
+    stays right as the dollar moves. It applies only where a wallet pays (`spendsWallet`), never on
+    Eldorado, where a bank card does.
+16. **On Eldorado a bare `$` is not assumed to be USD.** Canadian and Australian dollars look the same
+    there, so the header's currency button decides. Without it, nothing is converted.
+17. **On Eldorado only amounts with a symbol are prices.** "500 INR" is a card's value.
+
 ## Exchange rate provider
 
 Checked 2026-12-22 at <https://www.exchangerate-api.com/docs/free>: no key, daily updates, caching and
@@ -81,5 +88,7 @@ may discontinue the endpoint, and would announce it in the response's `time_eol_
 2. **Popup and settings** - complete.
 3. **Payment cost calculator** - complete. Includes a light popup theme.
 4. **Production hardening** - complete, awaiting review. Signed-in checks remain with the user.
-5. **Future expansion** - not approved: SteamDB, Epic Games Store, Eldorado.gg, KeyRift sourcing cost
-   and profit margin calculators, historical prices.
+5. **Future expansion** - one part at a time, each after approval:
+   - Eldorado.gg prices and gift card rates - complete, awaiting review
+   - SteamDB, Epic Games Store, profit margin calculator, historical prices - not started
+   - KeyRift sourcing cost calculator - removed at the user's request; KeyRift sells in PKR

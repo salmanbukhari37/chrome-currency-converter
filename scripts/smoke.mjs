@@ -184,7 +184,7 @@ try {
   await expectPage('decimals', (price) => /\.\d\d$/.test(price?.spkr));
 
   await toggle('#section-rate');
-  await toggle('#use-manual-rate');
+  await toggle('input[name=rate-mode][value=manual]');
   await popup.waitForSelector('#manual-rate');
   await popup.click('#manual-rate', { count: 3 });
   await popup.type('#manual-rate', '10');
@@ -267,12 +267,8 @@ try {
   }
   await popup.bringToFront();
 
-  // The real toolbar popup must follow the page behind it, including for manual rates.
-  for (const [name, currency] of [
-    ['specials', 'USD'],
-    ['search', 'INR'],
-  ]) {
-    await pages[name].bringToFront();
+  const openToolbarPopup = async (page) => {
+    await page.bringToFront();
     const opened = browser.waitForTarget(
       (t) => t.type() === 'page' && t.url().endsWith('/popup.html') && t !== popup.target(),
       { timeout: 8000 },
@@ -288,12 +284,20 @@ try {
         }
       }
     });
-    const toolbar = await (await opened).asPage();
+    return (await opened).asPage();
+  };
+
+  // The real toolbar popup must follow the page behind it, including for manual rates.
+  for (const [name, currency] of [
+    ['specials', 'USD'],
+    ['search', 'INR'],
+  ]) {
+    const toolbar = await openToolbarPopup(pages[name]);
     await toolbar.waitForSelector('#current-rate');
     await wait(500);
     const card = await toolbar.$eval('section h2', (heading) => heading.textContent);
     const help = await toolbar.$eval('#source-currency-help', (text) => text.textContent);
-    await toolbar.$eval('#use-manual-rate', (input) => input.click());
+    await toolbar.$eval('input[name=rate-mode][value=manual]', (input) => input.click());
     await wait(500);
     const { manualRates } = await worker.evaluate(
       async () => (await chrome.storage.local.get('settings')).settings,
@@ -301,11 +305,47 @@ try {
     console.log('toolbar  ', card, '|', help, '|', JSON.stringify(manualRates));
     if (card !== `${currency} to PKR`) problems.push(`popup shows "${card}" on a ${currency} page`);
     if (!manualRates[currency]) problems.push(`manual rate did not apply to ${currency}`);
-    await toolbar.$eval('#use-manual-rate', (input) => input.click());
+    await toolbar.$eval('input[name=rate-mode][value=automatic]', (input) => input.click());
     await wait(200);
     await toolbar.evaluate(() => setTimeout(() => document.defaultView.close(), 50));
     await wait(300);
   }
+
+  // Choosing a card on Eldorado must set the INR rate used on Steam.
+  const eldorado = await browser.newPage();
+  await eldorado.goto('https://www.eldorado.gg/steam-gift-card/v/42?te_v0=India&te_v1=5-5', {
+    waitUntil: 'domcontentloaded',
+  });
+  await eldorado.waitForSelector('eld-gift-card-offer-details [data-spkr]', { timeout: 15_000 });
+  await inspectPage('eldorado', eldorado);
+  const faceValues = await eldorado.evaluate(
+    () =>
+      [...document.querySelectorAll('[data-spkr]')].filter((e) => /[A-Z]{3}/.test(e.textContent))
+        .length,
+  );
+  if (faceValues > 0) problems.push('gift card values were converted as if they were prices');
+  const cardPopup = await openToolbarPopup(eldorado);
+  await cardPopup.waitForSelector('#use-page-card', { timeout: 5000 });
+  await cardPopup.$eval('#use-page-card', (button) => button.click());
+  await wait(500);
+  console.log(
+    'gift card',
+    JSON.stringify(
+      await cardPopup.evaluate(() => ({
+        rate: document.querySelector('section').innerText.replaceAll('\n', ' '),
+        value: document.querySelector('#card-value').value,
+        paid: document.querySelector('#card-paid').value,
+        height: document.body.scrollHeight,
+      })),
+    ),
+  );
+  await cardPopup.evaluate(() => setTimeout(() => document.defaultView.close(), 50));
+  await expectPage('card rate', (price) => price?.spkrState === 'card');
+  await popup.bringToFront();
+  await toggle('#section-rate');
+  await wait(200);
+  await shoot('popup-card');
+  await toggle('input[name=rate-mode][value=automatic]');
 
   await pages.search.bringToFront();
   await pages.search.evaluate(() => document.defaultView.scrollTo(0, document.body.scrollHeight));

@@ -18,8 +18,8 @@ interface CurrencyFieldsProps {
 
 function describe(value: Settings['sourceCurrency'], detected: SourceCurrency | null): string {
   if (value !== 'auto') return `${value} is used when a price’s symbol is unclear.`;
-  if (detected) return `Detected on Steam: ${detected} (${NAMES[detected]}).`;
-  return 'To detect it, open or reload a Steam page with prices.';
+  if (detected) return `Detected: ${detected} (${NAMES[detected]}).`;
+  return 'To detect it, open or reload a page with prices.';
 }
 
 export function CurrencyFields({ value, detected, onChange }: CurrencyFieldsProps) {
@@ -27,7 +27,7 @@ export function CurrencyFields({ value, detected, onChange }: CurrencyFieldsProp
     <div>
       <div className="grid grid-cols-[1fr_6rem] gap-3">
         <label className="text-xs text-muted">
-          Steam currency
+          Page currency
           <select
             id="source-currency"
             aria-describedby="source-currency-help"

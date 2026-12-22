@@ -27,7 +27,7 @@ export function App({ initialState }: { initialState: ExtensionState }) {
         )}
       </main>
       <footer className="border-t border-line px-4 py-2.5 text-xs text-muted">
-        <p>Estimates only. Steam charges its own original price.</p>
+        <p>Estimates only. The store charges its original price.</p>
         <div className="mt-1.5 flex items-center justify-between">
           <ResetButton onReset={reset} />
           <a

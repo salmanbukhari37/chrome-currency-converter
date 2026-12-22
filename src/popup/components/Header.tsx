@@ -4,7 +4,7 @@ export function Header() {
       <img src="/icons/icon-128.png" alt="" className="size-9 shrink-0" />
       <div>
         <h1 className="text-base leading-5 font-semibold text-ink">Steam PKR Converter</h1>
-        <p className="text-xs text-muted">Steam prices in Pakistani rupees</p>
+        <p className="text-xs text-muted">Game prices in Pakistani rupees</p>
       </div>
     </header>
   );

@@ -15,6 +15,7 @@ const FAILURE_TEXT: Record<FailureReason, string> = {
 const BADGES: Record<EffectiveRate['kind'], { text: string; style: string }> = {
   fresh: { text: 'Automatic', style: 'bg-accent/15 text-accent' },
   stale: { text: 'Outdated', style: 'bg-warn/15 text-warn' },
+  card: { text: 'Gift card', style: 'bg-info/15 text-info' },
   manual: { text: 'Manual', style: 'bg-info/15 text-info' },
 };
 
@@ -82,7 +83,7 @@ export function RateCard({ currency, rate, rates, failure }: RateCardProps) {
           id="refresh-rate"
           disabled={activity === 'refreshing' || !online}
           onClick={() => void refresh()}
-          className="shrink-0 cursor-pointer rounded-md bg-line px-3 py-1.5 text-xs font-medium text-ink hover:bg-control hover:text-white focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default disabled:opacity-60"
+          className="button"
         >
           {activity === 'refreshing' ? 'Refreshing…' : 'Refresh rate'}
         </button>

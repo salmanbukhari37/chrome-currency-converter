@@ -3,7 +3,7 @@ import { isRecord } from '../shared/isRecord';
 import { isFromExtensionPage } from '../shared/messages';
 import { findAdapter } from './adapters';
 import { createController } from './controller';
-import { findMainCurrency } from './detectedCurrency';
+import { describePage } from './describePage';
 
 const adapter = findAdapter(new URL(location.href));
 if (adapter) {
@@ -15,8 +15,8 @@ if (adapter) {
   });
   chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
     if (!isFromExtensionPage(sender)) return;
-    if (isRecord(message) && message.type === 'detect-currency') {
-      sendResponse(findMainCurrency(document));
+    if (isRecord(message) && message.type === 'describe-page') {
+      sendResponse(describePage(adapter, document));
     }
   });
   void readState().then((state) => {

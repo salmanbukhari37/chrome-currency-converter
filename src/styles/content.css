@@ -1,6 +1,6 @@
 [data-spkr]::after {
   content: attr(data-spkr);
-  color: #5fe3a1;
+  color: var(--spkr-fresh, #5fe3a1);
   font-size: 11px;
   font-weight: 500;
   line-height: 14px;
@@ -24,15 +24,16 @@
 }
 
 [data-spkr-state='stale']::after {
-  color: #f0c36a;
+  color: var(--spkr-stale, #f0c36a);
 }
 
 [data-spkr-state='unavailable']::after {
-  color: #9fb0bf;
+  color: var(--spkr-unavailable, #9fb0bf);
 }
 
-[data-spkr-state='manual']::after {
-  color: #8ec9ff;
+[data-spkr-state='manual']::after,
+[data-spkr-state='card']::after {
+  color: var(--spkr-own, #8ec9ff);
 }
 
 /* Hides Steam's price visually while leaving its text in the page. */

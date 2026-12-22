@@ -2,7 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { findAdapter } from '../src/content/adapters';
+import { eldoradoAdapter } from '../src/content/adapters/eldorado';
 import { steamAdapter } from '../src/content/adapters/steam';
+import { describePage } from '../src/content/describePage';
 import { findMainCurrency } from '../src/content/detectedCurrency';
 import { createController } from '../src/content/controller';
 import { DEFAULT_SETTINGS, type Settings } from '../src/storage/settings';
@@ -125,7 +127,7 @@ describe('state changes', () => {
 
   it('applies and labels a manual rate', async () => {
     document.body.innerHTML = '<b id="inr">₹ 100</b><b id="usd">$10</b>';
-    await start({ useManualRates: true, manualRates: { INR: 3.5 } });
+    await start({ rateMode: 'manual', manualRates: { INR: 3.5 } });
     expect(estimate('inr')).toBe('≈ Rs. 350');
     expect(byId('inr').dataset.spkrState).toBe('manual');
     expect(byId('inr').title).toContain('Your manual rate: 1 INR = 3.5 PKR');
@@ -181,6 +183,62 @@ describe('payment charges', () => {
     expect(estimate('sale')).toBe('≈ Rs. 324');
     expect(estimate('total')).toBe('≈ Rs. 1,022 total');
     expect(byId('sale').title).toContain('Fixed fee: added once, to the cart total');
+  });
+});
+
+describe('gift cards', () => {
+  const card = {
+    rateMode: 'card',
+    giftCards: { INR: { paidUsd: 6, value: 500 }, USD: { paidUsd: 12, value: 10 } },
+  } as const;
+
+  it('price a Steam wallet at what the card cost', async () => {
+    document.body.innerHTML = '<b id="price">₹ 500</b>';
+    await start(card);
+    expect(estimate('price')).toBe('≈ Rs. 1,680');
+    expect(byId('price').dataset.spkrState).toBe('card');
+    expect(byId('price').title).toContain('Your gift card: $6 for 500 INR');
+  });
+
+  it('do not affect Eldorado, where a bank card pays', async () => {
+    loadFixture('eldorado');
+    apply = createController(eldoradoAdapter, document);
+    await start(card);
+    expect(estimate('offer')).toBe('≈ Rs. 1,523');
+  });
+});
+
+describe('Eldorado', () => {
+  beforeEach(() => {
+    loadFixture('eldorado');
+    apply = createController(eldoradoAdapter, document);
+  });
+
+  it('converts prices but not the value of a card', async () => {
+    await start();
+    expect(estimate('tile')).toBe('≈ Rs. 409');
+    expect(estimate('offer')).toBe('≈ Rs. 1,523');
+    expect(estimate('seller')).toBe('≈ Rs. 1,660');
+    expect(estimateCount()).toBe(3);
+  });
+
+  it('describes the selected card to the popup', async () => {
+    await start();
+    expect(describePage(eldoradoAdapter, document)).toEqual({
+      currency: 'USD',
+      giftCard: { currency: 'INR', value: 500, paidUsd: 5.44 },
+    });
+    expect(describePage(steamAdapter, document).giftCard).toBeNull();
+  });
+
+  it('never treats another dollar as USD', async () => {
+    byId('currency').textContent = 'English | CAD - $';
+    await start();
+    expect(estimateCount()).toBe(0);
+    expect(describePage(eldoradoAdapter, document).giftCard).toBeNull();
+    byId('currency').remove();
+    await start();
+    expect(estimateCount()).toBe(0);
   });
 });
 

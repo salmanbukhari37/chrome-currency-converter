@@ -38,7 +38,7 @@ describe('settings storage', () => {
 
   it('resets settings but keeps downloaded rates', async () => {
     await saveRates(makeRates());
-    await updateSettings(() => ({ enabled: false, useManualRates: true, manualRates: { INR: 9 } }));
+    await updateSettings(() => ({ enabled: false, rateMode: 'manual', manualRates: { INR: 9 } }));
     await resetSettings();
     const state = await readState();
     expect(state.settings).toEqual(DEFAULT_SETTINGS);

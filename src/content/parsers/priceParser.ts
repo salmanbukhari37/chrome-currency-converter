@@ -70,6 +70,14 @@ export function parseAmount(input: string): number | null {
   return Number(`${groups.join('')}.${fraction || '0'}`);
 }
 
+/**
+ * Dollar and pound prices use a point for decimals, so "$1.234" is a unit price and
+ * not a thousand. Neither reading is certain enough to show.
+ */
+function isAmbiguousAmount(text: string, currency: SourceCurrency | null): boolean {
+  return (currency === 'USD' || currency === 'GBP') && /^\d{1,3}\.\d{3}$/.test(text.trim());
+}
+
 function resolveToken(token: string, context: CurrencyContext): SourceCurrency | null {
   const key = token.toUpperCase();
   const clear = CLEAR_TOKENS[key];
@@ -101,11 +109,14 @@ function parseSingle(
   if (clear[0]) {
     const other = tokens.find((token) => !CLEAR_TOKENS[token.toUpperCase()]);
     if (other === '$' && clear[0] !== 'USD') return null;
+    if (isAmbiguousAmount(match[2], clear[0])) return null;
     return { currency: clear[0], hasToken: true, amount };
   }
   const [token] = tokens;
+  const currency = token ? resolveToken(token, context) : null;
+  if (isAmbiguousAmount(match[2], currency)) return null;
   return {
-    currency: token ? resolveToken(token, context) : null,
+    currency,
     hasToken: token !== undefined,
     amount,
   };

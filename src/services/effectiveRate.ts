@@ -4,20 +4,38 @@ import { isStale, type RateSnapshot } from './exchangeRates';
 
 export interface EffectiveRate {
   pkrPerUnit: number;
-  kind: 'manual' | 'fresh' | 'stale';
+  kind: 'manual' | 'card' | 'fresh' | 'stale';
 }
 
-/** The rate to use for a currency right now, or null when there is none. */
+export type RateSettings = Pick<Settings, 'rateMode' | 'manualRates' | 'giftCards'>;
+
+/**
+ * The rate to use for a currency right now, or null when there is none. A currency
+ * without its own manual rate or gift card uses the automatic rate.
+ */
 export function getEffectiveRate(
   currency: SourceCurrency,
-  settings: Pick<Settings, 'useManualRates' | 'manualRates'>,
+  settings: RateSettings,
   rates: RateSnapshot | null,
   now: number,
 ): EffectiveRate | null {
   const manual = settings.manualRates[currency];
-  if (settings.useManualRates && manual !== undefined)
+  if (settings.rateMode === 'manual' && manual !== undefined) {
     return { pkrPerUnit: manual, kind: 'manual' };
-  const automatic = rates?.pkrPerUnit[currency];
-  if (!rates || automatic === undefined) return null;
-  return { pkrPerUnit: automatic, kind: isStale(rates, now) ? 'stale' : 'fresh' };
+  }
+  if (!rates) return null;
+  const stale = isStale(rates, now);
+
+  const card = settings.giftCards[currency];
+  const usdRate = rates.pkrPerUnit.USD;
+  if (settings.rateMode === 'card' && card && usdRate !== undefined) {
+    // Following the dollar keeps the result current without entering the card again.
+    if (card.value > 0 && card.paidUsd > 0) {
+      const pkrPerUnit = (card.paidUsd / card.value) * usdRate;
+      return { pkrPerUnit, kind: stale ? 'stale' : 'card' };
+    }
+  }
+  const automatic = rates.pkrPerUnit[currency];
+  if (automatic === undefined) return null;
+  return { pkrPerUnit: automatic, kind: stale ? 'stale' : 'fresh' };
 }

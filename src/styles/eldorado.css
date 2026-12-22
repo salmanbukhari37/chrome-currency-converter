@@ -1,0 +1,7 @@
+/* Eldorado marks its dark theme on <body>. These colours suit its light theme. */
+body:not(.dark-theme) {
+  --spkr-fresh: #08704a;
+  --spkr-own: #07598a;
+  --spkr-stale: #8a4b00;
+  --spkr-unavailable: #4d6073;
+}

@@ -37,7 +37,7 @@ export function DisplayPanel({ settings, change }: DisplayPanelProps) {
       />
       <Toggle
         id="show-original"
-        label="Show original Steam price"
+        label="Show original price"
         checked={settings.showOriginalPrice}
         onChange={(showOriginalPrice) => {
           change(() => ({ showOriginalPrice }));

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { getEffectiveRate } from '../../services/effectiveRate';
 import type { ExtensionState } from '../../storage/store';
+import { usePageInfo } from '../hooks/usePageInfo';
 import type { ChangeSettings } from '../hooks/useSettingsActions';
 import { ChargesPanel } from './ChargesPanel';
 import { DisplayPanel } from './DisplayPanel';
@@ -18,6 +19,7 @@ interface SettingsPanelProps {
 export function SettingsPanel({ state, change }: SettingsPanelProps) {
   const { settings, rates, detectedCurrency } = state;
   const [openedAt] = useState(() => Date.now());
+  const page = usePageInfo();
   const [section, setSection] = useState<Section>('Rate');
   const currency =
     settings.sourceCurrency === 'auto' ? (detectedCurrency ?? 'INR') : settings.sourceCurrency;
@@ -50,7 +52,7 @@ export function SettingsPanel({ state, change }: SettingsPanelProps) {
         ))}
       </nav>
       {section === 'Rate' && (
-        <RatePanel state={state} currency={currency} rate={rate} change={change} />
+        <RatePanel state={state} page={page} currency={currency} now={openedAt} change={change} />
       )}
       {section === 'Charges' && (
         <ChargesPanel

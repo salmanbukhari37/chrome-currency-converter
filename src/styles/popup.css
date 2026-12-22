@@ -41,6 +41,10 @@ body {
     @apply block h-9 w-full rounded-md border border-control bg-surface px-2.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent aria-invalid:border-warn;
   }
 
+  .button {
+    @apply shrink-0 cursor-pointer rounded-md bg-line px-3 py-1.5 text-xs font-medium text-ink hover:bg-control hover:text-white focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default disabled:opacity-60;
+  }
+
   .link {
     @apply cursor-pointer underline hover:text-ink focus-visible:outline-2 focus-visible:outline-accent;
   }

@@ -15,7 +15,7 @@ export interface Estimate {
   currency: SourceCurrency;
   text: string;
   tooltip: string;
-  state: 'fresh' | 'stale' | 'manual' | 'unavailable';
+  state: 'fresh' | 'stale' | 'manual' | 'card' | 'unavailable';
   layout: PriceLayout;
   hideOriginal: boolean;
 }

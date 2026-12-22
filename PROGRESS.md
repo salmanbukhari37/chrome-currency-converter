@@ -1,6 +1,16 @@
 # Progress
 
-## Phase 4 - complete, awaiting review (2026-12-22)
+## Phase 5, part 1: Eldorado.gg - complete, awaiting review (2026-12-22)
+
+- PKR estimates on gift card, item and account pages, including bank charges
+- Gift card rates for Steam, entered by hand or taken from the card selected on Eldorado
+- Settings from version 1.0.0 are kept
+- 108 tests. The smoke test selects a 500 INR card on the live site and checks the rate on Steam
+
+Not verified: Eldorado while signed in, including its checkout and any fee added there. Unit prices
+with three or more decimals, such as `$0.0078`, are not converted.
+
+## Phase 4 - complete (2026-12-22)
 
 - Extension icons, version 1.0.0, installation and troubleshooting guide
 - The popup now says to reload the Steam page when it cannot detect a currency
@@ -69,7 +79,7 @@ Also verified: rates download on installation, and the popup toggle applies to o
 
 ## Next
 
-Phase 5 (future expansion) needs explicit approval.
+The remaining parts of Phase 5 each need approval. See PLAN.md.
 
 ## Blockers
 

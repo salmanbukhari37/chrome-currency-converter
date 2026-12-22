@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Steam PKR Converter",
   "version": "0.0.0",
-  "description": "Shows estimated Pakistani Rupee (PKR) prices alongside official Steam prices.",
+  "description": "Shows estimated Pakistani Rupee (PKR) prices on Steam and Eldorado.gg.",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
@@ -12,7 +12,10 @@
   "minimum_chrome_version": "120",
   "permissions": ["storage", "alarms"],
   "host_permissions": ["https://open.er-api.com/*"],
-  "background": { "service_worker": "background.js", "type": "module" },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
   "action": {
     "default_title": "Steam PKR Converter",
     "default_popup": "popup.html",
@@ -28,6 +31,12 @@
       "matches": ["https://store.steampowered.com/*"],
       "js": ["content.js"],
       "css": ["content.css"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://www.eldorado.gg/*", "https://eldorado.gg/*"],
+      "js": ["content.js"],
+      "css": ["content.css", "eldorado.css"],
       "run_at": "document_idle"
     }
   ],

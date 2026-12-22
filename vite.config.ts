@@ -24,11 +24,13 @@ function extensionAssets(): Plugin {
         fileName: 'manifest.json',
         source: JSON.stringify(manifest, null, 2),
       });
-      this.emitFile({
-        type: 'asset',
-        fileName: 'content.css',
-        source: readFileSync(new URL('./src/styles/content.css', import.meta.url), 'utf8'),
-      });
+      for (const fileName of ['content.css', 'eldorado.css']) {
+        this.emitFile({
+          type: 'asset',
+          fileName,
+          source: readFileSync(new URL(`./src/styles/${fileName}`, import.meta.url), 'utf8'),
+        });
+      }
     },
   };
 }

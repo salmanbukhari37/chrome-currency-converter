@@ -71,7 +71,7 @@ export function ChargesPanel({ settings, currency, rate, change }: ChargesPanelP
       >
         <NumberField
           id="calculator-price"
-          label="Try a Steam price"
+          label="Try a price"
           unit={currency}
           value={price}
           max={1_000_000}

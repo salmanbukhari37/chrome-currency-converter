@@ -12,7 +12,7 @@ const INLINE = [
 ].join(',');
 
 export const steamAdapter: SiteAdapter = {
-  id: 'steam',
+  name: 'Steam',
   matches: (url) => url.hostname === 'store.steampowered.com',
   getPageCurrency(document) {
     const content = document
@@ -22,6 +22,8 @@ export const steamAdapter: SiteAdapter = {
       .toUpperCase();
     return content && /^[A-Z]{3}$/.test(content) ? content : null;
   },
+  spendsWallet: true,
+  isPriceText: () => true,
   excludedSelector: [
     'script',
     'style',
